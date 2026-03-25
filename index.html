@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Grade 6 - Importance of Computers Quiz</title>
+  <style>
+    body { font-family: Arial, sans-serif; background: #f4f6f9; margin: 0; padding: 20px; }
+    h1 { text-align: center; color: #333; }
+    .quiz-container {
+      max-width: 800px; margin: auto; background: #fff; padding: 20px;
+      border-radius: 8px; box-shadow: 0 0 10px rgba(0,0,0,0.1); display: none;
+    }
+    .question { margin-bottom: 15px; font-weight: bold; }
+    .options label { display: block; margin: 5px 0; cursor: pointer; }
+    button {
+      background: #0078d7; color: #fff; border: none; padding: 10px 20px;
+      margin-top: 20px; border-radius: 5px; cursor: pointer;
+    }
+    button:hover { background: #005a9e; }
+    #timer { text-align: center; font-size: 18px; margin: 15px 0; color: #d9534f; }
+    .popup {
+      position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+      background: rgba(0,0,0,0.6); display: none; justify-content: center; align-items: center;
+    }
+    .popup-content {
+      background: #fff; padding: 20px; border-radius: 8px;
+      max-width: 600px; max-height: 80%; overflow-y: auto;
+    }
+    .correct { color: green; }
+    .wrong { color: red; }
+  </style>
+</head>
+<body>
+  <h1>Grade 6 - Importance of Computers Quiz</h1>
+  <div style="text-align:center;">
+    <button id="startBtn">Start Exam</button>
+  </div>
+  <div id="timer"></div>
+  <div class="quiz-container" id="quiz"></div>
+  <div style="text-align:center;">
+    <button id="submitBtn" style="display:none;">Submit Quiz</button>
+  </div>
+
+  <!-- Popup -->
+  <div class="popup" id="popup">
+    <div class="popup-content">
+      <h2>Exam Results</h2>
+      <div id="popupBody"></div>
+      <div style="text-align:center;">
+        <button onclick="closePopup()">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const quizData = [  
+      {question:"A computer is mainly described as a…", options:["Slow machine","Fast electronic machine","Human-like machine","Mechanical device"], answer:"Fast electronic machine"},
+      {question:"Which of the following is not a function of a computer?", options:["Input","Process","Output","Sleeping"], answer:"Sleeping"},
+      {question:"Input in a computer means…", options:["Information shown on screen","Data & instructions given to the computer","Work done by the CPU","Results produced"], answer:"Data & instructions given to the computer"},
+      {question:"What does the CPU represent?", options:["Storage device","Brain of the computer","Input device","Output device"], answer:"Brain of the computer"},
+      {question:"Which feature ensures the same input always gives the same output?", options:["Speed","Accuracy","Consistency","Reliability"], answer:"Consistency"},
+      {question:"Which feature allows computers to perform billions of tasks in a second?", options:["Accuracy","Speed","Storage","Reliability"], answer:"Speed"},
+      {question:"Which of the following is not a feature of a computer?", options:["Reliability","Creativity","Accuracy","Storage"], answer:"Creativity"},
+      {question:"Which device is used for temporary storage?", options:["Hard disk","Pen drive","RAM","Printer"], answer:"RAM"},
+      {question:"Which of these is an input device?", options:["Monitor","Keyboard","Printer","Speaker"], answer:"Keyboard"},
+      {question:"Which of these is an output device?", options:["Mouse","CPU","Monitor","Keyboard"], answer:"Monitor"},
+      {question:"Which of these is a storage device?", options:["Router","Hard disk","Modem","Keyboard"], answer:"Hard disk"},
+      {question:"Which of these is a communication device?", options:["Printer","Router","CPU","RAM"], answer:"Router"},
+      {question:"Hardware refers to…", options:["Programs you can’t touch","Things you can touch","Instructions given to the computer","Internet services"], answer:"Things you can touch"},
+      {question:"Software refers to…", options:["Keyboard","Monitor","MS Word","Printer"], answer:"MS Word"},
+      {question:"Who is the user of a computer?", options:["CPU","Software","Person using the computer","Hardware"], answer:"Person using the computer"},
+      {question:"Computers in schools are used for…", options:["Farming","Teaching and office work","ATM services","ICU machines"], answer:"Teaching and office work"},
+      {question:"Computers in banks are used for…", options:["Robots","ATM and online banking","Farming machines","ICU monitoring"], answer:"ATM and online banking"},
+      {question:"Computers in hospitals are used for…", options:["Thermometers and ICU machines","ATM services","Farming","Robots"], answer:"Thermometers and ICU machines"},
+      {question:"Computers in factories are used for…", options:["Farming","Robots for faster work","Teaching","Online banking"], answer:"Robots for faster work"},
+      {question:"Computers in agriculture are used for…", options:["ICU machines","Farming machines","Robots","Teaching"], answer:"Farming machines"},
+      {question:"Which of these is not an application of computers in daily life?", options:["Schools","Banks","Hospitals","Sleeping"], answer:"Sleeping"},
+      {question:"Which part of the computer is responsible for processing?", options:["CPU","Monitor","Keyboard","Printer"], answer:"CPU"},
+      {question:"Which feature ensures computers give correct results?", options:["Accuracy","Speed","Reliability","Storage"], answer:"Accuracy"},
+      {question:"Which feature ensures computers work for a long time?", options:["Speed","Reliability","Consistency","Storage"], answer:"Reliability"},
+      {question:"Which feature allows computers to save lots of data?", options:["Storage","Accuracy","Speed","Reliability"], answer:"Storage"},
+      {question:"Which feature shows computers only follow instructions?", options:["Intelligence","Creativity","Reliability","Accuracy"], answer:"Intelligence"},
+      {question:"Which of these devices is not an input device?", options:["Keyboard","Mouse","Monitor","Scanner"], answer:"Monitor"},
+      {question:"Which of these devices is not an output device?", options:["Printer","Monitor","Keyboard","Speaker"], answer:"Keyboard"},
+      {question:"Smartphones and TVs have…", options:["No computers inside","Computers inside them","Only hardware","Only software"], answer:"Computers inside them"},
+      {question:"The three main steps of a computer are…", options:["Input → Process → Output","Process → Output → Input","Output → Input → Process","Input → Output → Process"], answer:"Input → Process → Output"}
+];
+
+    let selectedQuestions = [];
+    let timerInterval;
+    let timeLeft = 15 * 60; // 15 minutes in seconds
+
+    document.getElementById("startBtn").addEventListener("click", startExam);
+    document.getElementById("submitBtn").addEventListener("click", submitQuiz);
+
+    function startExam() {
+      // Randomly select 20 questions
+      selectedQuestions = quizData.sort(() => 0.5 - Math.random()).slice(0,20);
+      loadQuiz();
+      document.getElementById("quiz").style.display = "block";
+      document.getElementById("submitBtn").style.display = "inline-block";
+      document.getElementById("startBtn").style.display = "none";
+      startTimer();
+    }
+
+    function loadQuiz() {
+      const quizContainer = document.getElementById("quiz");
+      quizContainer.innerHTML = "";
+      selectedQuestions.forEach((q, index) => {
+        const questionElem = document.createElement("div");
+        questionElem.classList.add("question-block");
+        questionElem.innerHTML = `
+          <div class="question">${index+1}. ${q.question}</div>
+          <div class="options">
+            ${q.options.map(opt => `
+              <label>
+                <input type="radio" name="q${index}" value="${opt}"> ${opt}
+              </label>
+            `).join("")}
+          </div>
+        `;
+        quizContainer.appendChild(questionElem);
+      });
+    }
+
+    function startTimer() {
+      updateTimer();
+      timerInterval = setInterval(() => {
+        timeLeft--;
+        updateTimer();
+        if (timeLeft <= 0) {
+          clearInterval(timerInterval);
+          submitQuiz();
+        }
+      }, 1000);
+    }
+
+    function updateTimer() {
+      const minutes = Math.floor(timeLeft / 60);
+      const seconds = timeLeft % 60;
+      document.getElementById("timer").innerText = `Time Left: ${minutes}:${seconds < 10 ? '0'+seconds : seconds}`;
+    }
+
+    function submitQuiz() {
+      clearInterval(timerInterval);
+      let score = 0;
+      let feedback = "";
+      selectedQuestions.forEach((q, index) => {
+        const selected = document.querySelector(`input[name="q${index}"]:checked`);
+        if (selected && selected.value === q.answer) {
+          score++;
+          feedback += `<p class="correct">${index+1}. Correct ✔ (${q.answer})</p>`;
+        } else {
+          feedback += `<p class="wrong">${index+1}. Wrong ✘ (Correct: ${q.answer})</p>`;
+        }
+      });
+      document.getElementById("popupBody").innerHTML =
+        `<p>You scored ${score} out of ${selectedQuestions.length}</p>` + feedback;
+      document.getElementById("popup").style.display = "flex";
+    }
+
+    function closePopup() {
+      document.getElementById("popup").style.display = "none";
+    }
+  </script>
+</body>
+</html>
